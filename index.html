@@ -60,9 +60,25 @@
                 <a class="nav-link text-white" href="checkout.html">Checkout</a>
                 <a class="nav-link text-white" href="sign-in.html">Sign In</a>
                 <a class="nav-link text-white" href="sign-up.html">Sign Up</a>
+
+                <!-- <form action="/logout" method="POST">
+                  <button type="submit" class="nav-link text-white">
+                     Sign Out
+                  </button>
+                </form> -->
              </div>
           </div>
        </nav>
+
+       <!-- Sign Out -->
+      <div class="container-fluid text-end mt-3">
+         <form action="/logout" method="POST">
+            <button type="submit" class="btn btn-secondary">
+               Sign Out
+            </button>
+         </form>
+      </div>
+
        <h1>Dashboard</h1>
        <p>Welcome <?php echo $_SESSION['username']; ?>!</p>
        <br>
@@ -74,20 +90,16 @@
                 <th>Checkout Date</th>
                 <th>Due Date</th>
                 <th>Days Until Due</th>
+                <th>Return</th>
               </tr>
-              <tr>
-                <td>To Kill a Mockingbird</td>
-                <td>1/21/01</td>
-                <td>2/15/01</td>
-                <td>-1684</td>
-              </tr>
-              <tr>
-                <td>The Hobbit</td>
-                <td>10/11/26</td>
-                <td>10/25/26</td>
-                <td>7</td>
-              </tr>
+              <thead>
+               <tbody id="checkedOutBooks"></tbody>
+              </thead>
             </table>
         </div>
+        <script src="script.js"></script>
+        <script>
+         loadDashboard();
+        </script>
     </body>
 </html>

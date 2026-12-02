@@ -48,32 +48,10 @@
 </select>
 
 <script src="script.js"></script>
-</body>
-</html>
+
 <p id="noResults" style="display: none;">
     No books found matching your search.
 </p>
-
-<div class="book">
-    <h3>Database System Concepts</h3>
-    <p>Author:Anjal Karki</p>
-    <p>Category: Computer Science</p>
-    <p>Availability: Available</p>
-    <button onclick="checkoutBook(this)">Check Out</button>
-</div>
-
-<div class="book">
-    <h3>Introduction to Algorithms</h3>
-    <p>Author: Alex johnson</p>
-    <p>Category: Computer Science</p>
-    <p>Availability: Available</p>
-    <button onclick="checkoutBook(this)">Check Out</button>
-</div>
-
-<div class="book">
-    <h3>Introduction to Data Structure</h3>
-    <p>Author: Jacob</p>
-    <p>Category: Programming</p>
-    <p>Availability: Checked Out</p>
-    <button disabled>Unavailable</button>
-</div>
+<div id="bookResults"></div>
+</body>
+</html>

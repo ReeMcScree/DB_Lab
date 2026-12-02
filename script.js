@@ -1,5 +1,58 @@
 
-function searchBooks() {
+async function searchBooks() {
+    let searchText = document.getElementById("searchInput").value;
+
+    let response = await fetch("/api/books?search=" + encodeURIComponent(searchText));
+
+    let books = await response.json();
+
+    console.log(books);
+
+    let container = document.getElementById("bookResults");
+
+    container.innerHTML = "";
+
+    books.forEach(function(book){
+      let card = document.createElement("div")
+      card.className = "book";
+
+      let title = document.createElement("h3");
+      title.textContent = book.Title;
+
+      let author = document.createElement("p");
+      author.textContent = "Author: " + book.Name;
+
+      let category = document.createElement("p");
+      category.textContent = "Category: " + book.Subject;
+
+      let availability = document.createElement("p");
+
+      if (book.checked_out) {
+         availability.textContent = "Availability: Checked Out";
+      } else {
+         availability.textContent = "Availability: Available";
+      }
+
+      card.appendChild(title);
+      card.appendChild(author);
+      card.appendChild(category);
+      card.appendChild(availability);
+
+      // Checkout button
+      let checkoutButton = document.createElement("button");
+      checkoutButton.textContent = "Check Out";
+      checkoutButton.className = "btn btn-primary";
+
+      checkoutButton.disabled = Boolean(book.checked_out);
+
+      checkoutButton.onclick = function(){
+         checkoutBook(book.ID);
+      };
+      card.appendChild(checkoutButton);
+
+      container.appendChild(card);
+    });
+
     filterBooks();
 }
 
@@ -54,34 +107,110 @@ function filterBooks() {
 
 
 // Handle book checkout
-function checkoutBook(button) {
+async function checkoutBook(bookId) {
+   let confirmCheckout = confirm("Are you sure?");
 
-    // Find the selected book
-    let book = button.closest(".book");
+   if(!confirmCheckout){
+      return;
+   }
 
-    // Get the book title
-    let bookTitle = book.querySelector("h3").textContent;
+   let response = await fetch("/api/checkout", {
+      method: "POST",
+      headers:{
+         "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+         book_id: bookId
+      })
+   });
 
-    // Ask for confirmation
-    let confirmCheckout = confirm(
-        "Do you want to check out " + bookTitle + "?"
-    );
+   if(response.ok){
+      alert("Book checked out successfully");
+      await searchBooks();
+   }
+   else{
+      alert("Unable to check out book");
+   }
+}
 
-    if (confirmCheckout) {
+async function loadDashboard() {
+   let response = await fetch("/api/my-books");
+   let books = await response.json();
 
-        // Change book availability
-        let paragraphs = book.querySelectorAll("p");
+   let table = document.getElementById("checkedOutBooks");
 
-        paragraphs.forEach(function(p) {
-            if (p.textContent.includes("Availability:")) {
-                p.textContent = "Availability: Checked Out";
-            }
-        });
+   table.innerHTML = "";
 
-        // Disable checkout button
-        button.textContent = "Checked Out";
-        button.disabled = true;
+   books.forEach(function(book) {
+      let row = document.createElement("tr");
 
-        alert(bookTitle + " checked out successfully!");
-    }
+      let title = document.createElement("td");
+      title.textContent = book.Title;
+
+      let checkoutDate = document.createElement("td");
+      checkoutDate.textContent = formatDate(book.checkout_date);
+
+      let dueDate = document.createElement("td");
+      dueDate.textContent = formatDate(book.due_date);
+
+      let daysUntilDue = document.createElement("td");
+      daysUntilDue.textContent = book.days_remaining ?? "N/A";
+
+      row.appendChild(title);
+      row.appendChild(checkoutDate);
+      row.appendChild(dueDate);
+      row.appendChild(daysUntilDue);
+      let returnCell = document.createElement("td");
+
+      let returnButton = document.createElement("button");
+      returnButton.textContent = "Return";
+      returnButton.className = "btn btn-success";
+
+      returnButton.onclick = function() {
+         returnBook(book.ID);
+      };
+
+      returnCell.appendChild(returnButton);
+      row.appendChild(returnCell);
+
+      table.appendChild(row);
+   });
+}
+
+function formatDate(date) {
+   if (!date) {
+      return "N/A";
+   }
+
+   return new Date(date).toLocaleDateString("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC"
+   });
+}
+
+async function returnBook(bookId) {
+   let confirmReturn = confirm("Are you sure you want to return the book?");
+
+   if (!confirmReturn) {
+      return;
+   }
+
+   let response = await fetch("/api/return", {
+      method: "POST",
+      headers: {
+         "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+         book_id: bookId
+      })
+   });
+
+   if (response.ok) {
+      alert("Book returned successfully!");
+      await loadDashboard();
+   } else {
+      alert("Unable to return book.");
+   }
 }
