@@ -31,27 +31,42 @@
     <h1>Online Library Book Search</h1>
     <p>Search for books available in our library.</p>
 
-    <input
-    type="text"
-    id="searchInput"
-    placeholder="Search by book title or author"
->
+    <div class="search-controls">
+        <form id="bookSearchForm">
+            <label for="searchInput">Search by title, author, or subject</label>
+            <div class="search-row">
+                <input
+                    type="search"
+                    id="searchInput"
+                    placeholder="e.g. The Hobbit, Tolkien, history"
+                >
+                <button type="submit">Search</button>
+            </div>
+        </form>
+        <div>
+            <label for="subjectFilter">Filter by subject</label>
+            <input
+                type="search"
+                id="subjectFilter"
+                placeholder="e.g. History, Fiction, Public Health"
+            >
+        </div>
+    </div>
 
-<button onclick="searchBooks()">Search</button>
+    <section class="book-section" aria-labelledby="favoritesHeading">
+        <h2 id="favoritesHeading">My Favorites</h2>
+        <p id="favoritesStatus" role="status">Loading favorites...</p>
+        <div id="favoriteResults"></div>
+    </section>
 
-<h3>Filter by Category</h3>
-
-<select id="categoryFilter" onchange="filterBooks()">
-    <option value="all">All Categories</option>
-    <option value="Computer Science">Computer Science</option>
-    <option value="Programming">Programming</option>
-</select>
+    <section class="book-section" aria-labelledby="searchResultsHeading">
+        <h2 id="searchResultsHeading">Search Results</h2>
+        <p id="noResults" style="display: none;" role="status">
+            No books found matching your search.
+        </p>
+        <div id="bookResults"></div>
+    </section>
 
 <script src="script.js"></script>
-
-<p id="noResults" style="display: none;">
-    No books found matching your search.
-</p>
-<div id="bookResults"></div>
 </body>
 </html>

@@ -1,108 +1,142 @@
 
-async function searchBooks() {
-    let searchText = document.getElementById("searchInput").value;
+function createBookCard(book) {
+   const card = document.createElement("div");
+   card.className = "book";
 
-    let response = await fetch("/api/books?search=" + encodeURIComponent(searchText));
+   const title = document.createElement("h3");
+   title.textContent = book.Title;
 
-    let books = await response.json();
+   const author = document.createElement("p");
+   author.textContent = "Author: " + (book.Name || "Unknown");
 
-    console.log(books);
+   const subject = document.createElement("p");
+   subject.textContent = "Subject: " + (book.Subject || "Not specified");
 
-    let container = document.getElementById("bookResults");
+   const availability = document.createElement("p");
+   availability.textContent = book.checked_out
+      ? "Availability: Checked Out"
+      : "Availability: Available";
 
-    container.innerHTML = "";
+   const actions = document.createElement("div");
+   actions.className = "book-actions";
 
-    books.forEach(function(book){
-      let card = document.createElement("div")
-      card.className = "book";
+   const checkoutButton = document.createElement("button");
+   checkoutButton.textContent = "Check Out";
+   checkoutButton.className = "btn btn-primary";
+   checkoutButton.disabled = Boolean(book.checked_out);
+   checkoutButton.onclick = function() {
+      checkoutBook(book.ID);
+   };
 
-      let title = document.createElement("h3");
-      title.textContent = book.Title;
+   const favoriteButton = document.createElement("button");
+   favoriteButton.type = "button";
+   favoriteButton.className = "favorite-button";
+   favoriteButton.textContent = book.is_favorite ? "Remove Favorite" : "Add to Favorites";
+   favoriteButton.setAttribute("aria-pressed", String(Boolean(book.is_favorite)));
+   favoriteButton.onclick = function() {
+      toggleFavorite(book.ID, Boolean(book.is_favorite));
+   };
 
-      let author = document.createElement("p");
-      author.textContent = "Author: " + book.Name;
-
-      let category = document.createElement("p");
-      category.textContent = "Category: " + book.Subject;
-
-      let availability = document.createElement("p");
-
-      if (book.checked_out) {
-         availability.textContent = "Availability: Checked Out";
-      } else {
-         availability.textContent = "Availability: Available";
-      }
-
-      card.appendChild(title);
-      card.appendChild(author);
-      card.appendChild(category);
-      card.appendChild(availability);
-
-      // Checkout button
-      let checkoutButton = document.createElement("button");
-      checkoutButton.textContent = "Check Out";
-      checkoutButton.className = "btn btn-primary";
-
-      checkoutButton.disabled = Boolean(book.checked_out);
-
-      checkoutButton.onclick = function(){
-         checkoutBook(book.ID);
-      };
-      card.appendChild(checkoutButton);
-
-      container.appendChild(card);
-    });
-
-    filterBooks();
+   actions.appendChild(checkoutButton);
+   actions.appendChild(favoriteButton);
+   card.appendChild(title);
+   card.appendChild(author);
+   card.appendChild(subject);
+   card.appendChild(availability);
+   card.appendChild(actions);
+   return card;
 }
 
-function filterBooks() {
+async function searchBooks() {
+   const searchText = document.getElementById("searchInput").value.trim();
+   const subject = document.getElementById("subjectFilter").value.trim();
+   const params = new URLSearchParams({ search: searchText, subject: subject });
+   const container = document.getElementById("bookResults");
+   const noResults = document.getElementById("noResults");
 
-    // Get the text entered in the search box
-    let searchText = document.getElementById("searchInput")
-        .value.toLowerCase().trim();
+   try {
+      const response = await fetch("/api/books?" + params.toString());
+      if (!response.ok) {
+         throw new Error("Book search failed with status " + response.status);
+      }
 
-    // Get the selected category
-    let selectedCategory = document.getElementById("categoryFilter")
-        .value.toLowerCase();
+      const books = await response.json();
+      container.innerHTML = "";
+      books.forEach(function(book) {
+         container.appendChild(createBookCard(book));
+      });
 
-    // Get all book cards
-    let books = document.querySelectorAll(".book");
+      if (books.length === 0) {
+         noResults.textContent = "No books found. Try a different title, author, or subject.";
+         noResults.style.display = "block";
+      } else {
+         noResults.style.display = "none";
+      }
+   } catch (error) {
+      console.error(error);
+      noResults.textContent = "Unable to load books. Please try again.";
+      noResults.style.display = "block";
+   }
+}
 
-    // Count matching books
-    let visibleCount = 0;
+async function loadFavorites() {
+   const container = document.getElementById("favoriteResults");
+   const status = document.getElementById("favoritesStatus");
 
-    books.forEach(function(book) {
+   try {
+      const response = await fetch("/api/favorites");
+      if (!response.ok) {
+         throw new Error("Loading favorites failed with status " + response.status);
+      }
 
-        let bookInformation = book.textContent.toLowerCase();
+      const favorites = await response.json();
+      container.innerHTML = "";
+      favorites.forEach(function(book) {
+         container.appendChild(createBookCard(book));
+      });
+      status.textContent = favorites.length ? "" : "You have not saved any favorites yet.";
+   } catch (error) {
+      console.error(error);
+      status.textContent = "Unable to load favorites. Please try again.";
+   }
+}
 
-        // Check whether the book matches the search
-        let matchesSearch = bookInformation.includes(searchText);
+async function toggleFavorite(bookId, isFavorite) {
+   try {
+      const response = await fetch(
+         isFavorite ? "/api/favorites/" + encodeURIComponent(bookId) : "/api/favorites",
+         {
+            method: isFavorite ? "DELETE" : "POST",
+            headers: { "Content-Type": "application/json" },
+            body: isFavorite ? undefined : JSON.stringify({ book_id: bookId })
+         }
+      );
+      if (!response.ok) {
+         throw new Error("Updating favorite failed with status " + response.status);
+      }
 
-        // Check whether the category matches
-        let matchesCategory =
-            selectedCategory === "all" ||
-            bookInformation.includes("category: " + selectedCategory);
+      await Promise.all([loadFavorites(), searchBooks()]);
+   } catch (error) {
+      console.error(error);
+      alert("Unable to update favorites. Please try again.");
+   }
+}
 
-        // Show books matching both conditions
-        if (matchesSearch && matchesCategory) {
-            book.style.display = "block";
-            visibleCount++;
-        } else {
-            book.style.display = "none";
-        }
-    });
+const bookSearchForm = document.getElementById("bookSearchForm");
+if (bookSearchForm) {
+   bookSearchForm.addEventListener("submit", function(event) {
+      event.preventDefault();
+      searchBooks();
+   });
 
-    // Show a message when no matching books are found
-    let noResults = document.getElementById("noResults");
+   document.getElementById("subjectFilter").addEventListener("keydown", function(event) {
+      if (event.key === "Enter") {
+         event.preventDefault();
+         searchBooks();
+      }
+   });
 
-    if (noResults) {
-        if (visibleCount === 0) {
-            noResults.style.display = "block";
-        } else {
-            noResults.style.display = "none";
-        }
-    }
+   loadFavorites();
 }
 
 
@@ -126,7 +160,7 @@ async function checkoutBook(bookId) {
 
    if(response.ok){
       alert("Book checked out successfully");
-      await searchBooks();
+      await Promise.all([searchBooks(), loadFavorites()]);
    }
    else{
       alert("Unable to check out book");

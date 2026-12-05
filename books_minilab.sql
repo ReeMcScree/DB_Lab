@@ -19855,6 +19855,20 @@ ALTER TABLE `works`
 --
 ALTER TABLE `works`
   ADD CONSTRAINT `works_ibfk_1` FOREIGN KEY (`checked_out_by`) REFERENCES `users` (`username`);
+
+--
+-- Table structure for table `favorites`
+--
+
+CREATE TABLE `favorites` (
+  `username` varchar(50) NOT NULL,
+  `book_id` varchar(32) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`username`, `book_id`),
+  KEY `book_id` (`book_id`),
+  CONSTRAINT `favorites_ibfk_1` FOREIGN KEY (`username`) REFERENCES `users` (`username`) ON DELETE CASCADE,
+  CONSTRAINT `favorites_ibfk_2` FOREIGN KEY (`book_id`) REFERENCES `works` (`ID`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

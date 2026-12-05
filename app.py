@@ -118,28 +118,113 @@ def get_books():
    if "username" not in session:
       return "Unauthorized", 401
 
-   search = request.args.get("search", "")
-   search = "%" + search + "%"
+   search = "%" + request.args.get("search", "").strip() + "%"
+   subject = request.args.get("subject", "").strip()
+   subject_pattern = "%" + subject + "%"
+   username = session["username"]
 
    connection = get_connection()
    cursor = connection.cursor(pymysql.cursors.DictCursor)
 
    sql = """
       SELECT works.ID, works.Title, works.Subject,
-         authors.Name, works.checked_out
+         authors.Name, works.checked_out,
+         EXISTS(
+            SELECT 1 FROM favorites
+            WHERE favorites.username = %s AND favorites.book_id = works.ID
+         ) AS is_favorite
       FROM works
       LEFT JOIN authors ON works.Author_ID = authors.ID
-      WHERE works.Title LIKE %s OR authors.Name LIKE %s
+      WHERE (works.Title LIKE %s OR authors.Name LIKE %s OR works.Subject LIKE %s)
+      AND (%s = '' OR works.Subject LIKE %s)
+      ORDER BY works.Title
       LIMIT 100
    """
 
-   cursor.execute(sql, (search, search))
+   cursor.execute(sql, (username, search, search, search, subject, subject_pattern))
    books = cursor.fetchall()
 
    cursor.close()
    connection.close()
 
    return jsonify(books)
+
+@app.route("/api/favorites", methods=["GET"])
+def get_favorites():
+   if "username" not in session:
+      return "Unauthorized", 401
+
+   connection = get_connection()
+   cursor = connection.cursor(pymysql.cursors.DictCursor)
+
+   sql = """
+      SELECT works.ID, works.Title, works.Subject,
+             authors.Name, works.checked_out, TRUE AS is_favorite
+      FROM favorites
+      JOIN works ON favorites.book_id = works.ID
+      LEFT JOIN authors ON works.Author_ID = authors.ID
+      WHERE favorites.username = %s
+      ORDER BY favorites.created_at DESC, works.Title
+   """
+
+   try:
+      cursor.execute(sql, (session["username"],))
+      favorites = cursor.fetchall()
+   finally:
+      cursor.close()
+      connection.close()
+
+   return jsonify(favorites)
+
+@app.route("/api/favorites", methods=["POST"])
+def add_favorite():
+   if "username" not in session:
+      return "Unauthorized", 401
+
+   data = request.get_json(silent=True)
+   book_id = data.get("book_id") if isinstance(data, dict) else None
+   if not isinstance(book_id, str) or not book_id.strip():
+      return "A valid book_id is required", 400
+   book_id = book_id.strip()
+
+   connection = get_connection()
+   cursor = connection.cursor()
+
+   try:
+      cursor.execute("SELECT ID FROM works WHERE ID = %s", (book_id,))
+      if cursor.fetchone() is None:
+         return "Book not found", 404
+
+      cursor.execute(
+         "INSERT IGNORE INTO favorites (username, book_id) VALUES (%s, %s)",
+         (session["username"], book_id)
+      )
+      connection.commit()
+   finally:
+      cursor.close()
+      connection.close()
+
+   return jsonify({"success": True})
+
+@app.route("/api/favorites/<string:book_id>", methods=["DELETE"])
+def remove_favorite(book_id):
+   if "username" not in session:
+      return "Unauthorized", 401
+
+   connection = get_connection()
+   cursor = connection.cursor()
+
+   try:
+      cursor.execute(
+         "DELETE FROM favorites WHERE username = %s AND book_id = %s",
+         (session["username"], book_id)
+      )
+      connection.commit()
+   finally:
+      cursor.close()
+      connection.close()
+
+   return jsonify({"success": True})
 
 @app.route("/api/checkout", methods=["POST"])
 def checkout_book():

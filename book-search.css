@@ -56,21 +56,44 @@ body > p {
    SEARCH BAR
    ============================== */
 
-#searchInput {
+.search-controls {
+    display: grid;
+    grid-template-columns: minmax(250px, 2fr) minmax(220px, 1fr);
+    gap: 16px;
+    align-items: end;
+    margin: 20px 25px;
+}
+
+.search-controls label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: bold;
+}
+
+.search-row {
+    display: flex;
+    gap: 8px;
+}
+
+#searchInput,
+#subjectFilter {
+    box-sizing: border-box;
     padding: 12px;
-    width: 55%;
-    max-width: 450px;
+    width: 100%;
     border: 1px solid #888888;
     border-radius: 6px;
     background-color: #eeeeee;
     color: #111111;
     font-size: 16px;
-    margin-top: 20px;
-    margin-left: 25px;
+}
+
+.search-row button {
+    white-space: nowrap;
 }
 
 /* Search Input Focus */
-#searchInput:focus {
+#searchInput:focus,
+#subjectFilter:focus {
     outline: 2px solid #555555;
     border-color: #333333;
 }
@@ -101,33 +124,24 @@ button:disabled {
 }
 
 /* ==============================
-   CATEGORY FILTER
-   ============================== */
-
-#categoryFilter {
-    padding: 10px;
-    background-color: #eeeeee;
-    color: #111111;
-    border: 1px solid #888888;
-    border-radius: 6px;
-    margin-left: 25px;
-    margin-top: 10px;
-    margin-bottom: 20px;
-    cursor: pointer;
-}
-
-/* Category Heading */
-body > h3 {
-    margin-left: 25px;
-}
-
-/* ==============================
    AVAILABLE BOOKS
    ============================== */
 
 body > h2 {
     margin-left: 25px;
     margin-top: 20px;
+}
+
+.book-section > h2,
+.book-section > p {
+    margin-left: 25px;
+    margin-right: 25px;
+}
+
+.book-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
 /* Book Cards */
@@ -164,6 +178,14 @@ body > h2 {
     background-color: #444444;
 }
 
+.book .favorite-button {
+    background-color: #7a3e16;
+}
+
+.book .favorite-button:hover {
+    background-color: #9a5120;
+}
+
 .book button:disabled {
     background-color: #888888;
 }
@@ -191,15 +213,8 @@ body > h2 {
         padding: 0 15px;
     }
 
-    #searchInput {
-        width: calc(100% - 50px);
-        max-width: none;
-        margin-right: 25px;
-        margin-bottom: 10px;
-    }
-
-    #categoryFilter {
-        max-width: calc(100% - 50px);
+    .search-controls {
+        grid-template-columns: 1fr;
     }
 
     .book {
