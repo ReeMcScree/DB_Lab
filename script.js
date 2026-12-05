@@ -115,7 +115,7 @@ async function toggleFavorite(bookId, isFavorite) {
          throw new Error("Updating favorite failed with status " + response.status);
       }
 
-      await Promise.all([loadFavorites(), searchBooks()]);
+      await refreshBookLists();
    } catch (error) {
       console.error(error);
       alert("Unable to update favorites. Please try again.");
@@ -136,9 +136,22 @@ if (bookSearchForm) {
       }
    });
 
+}
+
+if (document.getElementById("favoriteResults")) {
    loadFavorites();
 }
 
+async function refreshBookLists() {
+   const refreshes = [];
+   if (document.getElementById("bookResults")) {
+      refreshes.push(searchBooks());
+   }
+   if (document.getElementById("favoriteResults")) {
+      refreshes.push(loadFavorites());
+   }
+   await Promise.all(refreshes);
+}
 
 // Handle book checkout
 async function checkoutBook(bookId) {
@@ -160,7 +173,7 @@ async function checkoutBook(bookId) {
 
    if(response.ok){
       alert("Book checked out successfully");
-      await Promise.all([searchBooks(), loadFavorites()]);
+      await refreshBookLists();
    }
    else{
       alert("Unable to check out book");

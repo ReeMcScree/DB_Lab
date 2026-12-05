@@ -29,6 +29,13 @@ def checkout():
 
    return send_from_directory(".", "checkout.html")
 
+@app.route("/favorites.html")
+def favorites():
+   if "username" not in session:
+      return redirect("/sign-in.html")
+
+   return send_from_directory(".", "favorites.html")
+
 @app.route("/test-db")
 def test_db():
    connection = get_connection()
